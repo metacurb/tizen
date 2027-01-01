@@ -1,4 +1,7 @@
 #include "core/app.h"
+#ifdef SB_TPK
+#include "platform/tizen/title_request.h"
+#endif
 #include "core/away.h"
 #include "core/traktwatch.h"
 #include "core/taste.h"
@@ -1140,6 +1143,10 @@ void app_tick_behind(float dt) {
    when that is on, else the title page); a title not in Continue Watching (or another episode of it): its page. Only
    once Home is there with nothing over it, after the start's Who's watching, so it plays as the person chosen */
 static void launch_link_tick(void) {
+#ifdef SB_TPK
+  _Static_assert(sizeof launchLink == SB_TITLE_URI_SIZE, "Tizen title size");
+  tizen_take_title(launchLink);
+#endif
   if (!launchLink[0] || !app_splash_done || SCR != SCR_HOME || app_overlay || player_open() || !whos_start_done() || whos_is_open() || welcome_is_open()) return;
   char t[400]; snprintf(t, sizeof t, "%s", launchLink + 18); launchLink[0] = 0; char *id = strchr(t, '/'); if (!id) return; *id++ = 0; char *vid = strchr(id, '/'); if (vid) *vid++ = 0; if (!*t || !*id) return;
   ItemList cw; memset(&cw, 0, sizeof cw); int n = lib_cw_items(&cw), done = 0;
