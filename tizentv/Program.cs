@@ -642,6 +642,8 @@ namespace StremioOrigin
             IntPtr pErr = resolve("sb_host_error");
             IntPtr pTec = resolve("sb_host_key");
             IntPtr pTer = resolve("sb_host_finished");
+            IntPtr preview = resolve("sb_host_preview");
+            if (preview != IntPtr.Zero) Marshal.GetDelegateForFunctionPointer<PreviewPublisher.Register>(preview)(PreviewPublisher.Callback);
             IntPtr pTitle = resolve("sb_host_title");
             if (pTitle != IntPtr.Zero) SbLib.Title = Marshal.GetDelegateForFunctionPointer<TitleRequest.Send>(pTitle);
             IntPtr pVida = resolve("sb_host_life");

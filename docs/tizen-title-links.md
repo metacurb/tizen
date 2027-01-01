@@ -24,5 +24,28 @@ different from the last viewed one. Check profile selection, the episode
 number and the result of returning to Home. A normal launch must not repeat
 the request.
 
-This handles incoming requests only. It does not advertise or publish a
-Samsung Continue Watching feed.
+## Optional Samsung Home preview
+
+In Settings → Playback, turn on **Share Continue Watching with Samsung Home**.
+This device setting starts off and resets on sign-out. Sharing requires one
+unlocked, non-child profile. A preview is visible to other TV apps, and artwork
+requests can disclose IMDb IDs to the artwork provider.
+
+The publisher takes up to three cards from the current Continue Watching list.
+It accepts IMDb movie IDs and series IDs with a numeric season and episode.
+It generates artwork URLs from those IDs and includes progress when available.
+It never copies stream URLs, addon URLs, account keys or profile identifiers.
+
+Origin checks the list on entering the background and periodically while running.
+It requests an empty preview when the list empties, sharing is disabled, the user
+signs out or the profile becomes ineligible. Writes use the TV's optional
+ContentDBAPI. Delivery and removal depend on the TV accepting the update.
+A failed write is retried once. The last successful preview can remain on the
+device after an error or forced shutdown.
+
+This is a Smart Hub preview. Samsung's separate Continue Watching endpoint did
+not return a test tile on a Tizen 9 Frame. A compatible launcher needs a preview
+reader. Availability and display in the stock Samsung launcher are unverified.
+
+Run `SB_ASAN=1 tests/tizenpreview/run.sh` for the publisher tests. Their library
+and profile inputs are synthetic. The first snapshot is printed as JSON.

@@ -112,6 +112,7 @@ namespace StremioOrigin.Host
             Init = Get<InitFn>(h, "sb_host_init", ref miss); Frame = Get<FrameFn>(h, "sb_host_frame", ref miss);
             Key = Get<KeyFn>(h, "sb_host_key", ref miss); Error = Get<ErrorFn>(h, "sb_host_error", ref miss);
             string optional = null;
+            Get<StremioOrigin.PreviewPublisher.Register>(h, "sb_host_preview", ref optional)?.Invoke(StremioOrigin.PreviewPublisher.Callback);
             Title = Get<StremioOrigin.TitleRequest.Send>(h, "sb_host_title", ref optional);
             Life = Get<LifeFn>(h, "sb_host_life", ref optional); Window = Get<WindowFn>(h, "sb_host_window", ref optional);
             Config = Get<ConfigFn>(h, "sb_host_config", ref optional); Playing = Get<PlayingFn>(h, "sb_host_playing", ref optional);

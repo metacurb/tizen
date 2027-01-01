@@ -1,6 +1,7 @@
 #include "core/app.h"
 #ifdef SB_TPK
 #include "platform/tizen/title_request.h"
+#include "platform/tizen/preview.h"
 #endif
 #include "core/away.h"
 #include "core/traktwatch.h"
@@ -1136,6 +1137,9 @@ void app_back_in_front(void) { lastIn = SDL_GetTicks() / 1000.0; app_pace_again(
 /* behind another app (core/away.c): nothing drawn, only what must go on, ten times a second: the TV's messages, a
    phone, Trakt, the library, the film's own state (paused for it) */
 void app_tick_behind(float dt) {
+#ifdef SB_TPK
+  preview_tick(SDL_GetTicks(), whos_start_done() && !whos_is_open(), 1);
+#endif
   DT = dt; NOW = SDL_GetTicks() / 1000.0; FRAME++;
   away_tick(); sync_tick(); scrobble_tick(); tw_tick(); live_tick(); best_tick(); trailer_tick(); plat_luna_pump(); castlink_tick(dt); player_tick(dt); /* (a phone's best stream, channel or trailer still starts) */
 }
@@ -1145,6 +1149,7 @@ void app_tick_behind(float dt) {
 static void launch_link_tick(void) {
 #ifdef SB_TPK
   _Static_assert(sizeof launchLink == SB_TITLE_URI_SIZE, "Tizen title size");
+  preview_tick(SDL_GetTicks(), whos_start_done() && !whos_is_open(), 0);
   tizen_take_title(launchLink);
 #endif
   if (!launchLink[0] || !app_splash_done || SCR != SCR_HOME || app_overlay || player_open() || !whos_start_done() || whos_is_open() || welcome_is_open()) return;
