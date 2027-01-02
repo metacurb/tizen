@@ -57,10 +57,34 @@ static cJSON *tile_for(const Item *it, int position) {
   return tile;
 }
 
+/* Samsung takes a complete package snapshot. Keep a single writer and build
+   from Origin's own source data. The TV's read format differs from its input. */
+static cJSON *other_sections;
+static int sections_changed;
+
+void preview_set_other_sections(cJSON *sections) {
+  if (sections && !cJSON_IsArray(sections)) {
+    cJSON_Delete(sections);
+    return;
+  }
+  cJSON_Delete(other_sections);
+  other_sections = sections;
+  sections_changed = 1;
+}
+
 static char *snapshot(const ItemList *list) {
   cJSON *root = cJSON_CreateObject();
-  cJSON_AddStringToObject(root, "package_name", PACKAGE_ID);
-  cJSON *sections = cJSON_AddArrayToObject(root, "sections");
+  if (!root) return NULL;
+  cJSON *sections = other_sections ? cJSON_Duplicate(other_sections, 1) : cJSON_CreateArray();
+  if (!cJSON_IsArray(sections) || !cJSON_AddItemToObject(root, "sections", sections)) {
+    cJSON_Delete(sections);
+    cJSON_Delete(root);
+    return NULL;
+  }
+  if (!cJSON_AddStringToObject(root, "package_name", PACKAGE_ID)) {
+    cJSON_Delete(root);
+    return NULL;
+  }
   cJSON *tiles = NULL;
   int count = 0;
   for (int i = 0; i < list->n && count < MAX_TILES; i++) {
@@ -70,7 +94,7 @@ static char *snapshot(const ItemList *list) {
       cJSON *section = cJSON_CreateObject();
       cJSON_AddItemToArray(sections, section);
       cJSON_AddStringToObject(section, "title", "Continue Watching");
-      cJSON_AddNumberToObject(section, "position", 1);
+      cJSON_AddNumberToObject(section, "position", cJSON_GetArraySize(sections));
       tiles = cJSON_AddArrayToObject(section, "tiles");
     }
     cJSON_AddItemToArray(tiles, tile);
@@ -96,16 +120,17 @@ void preview_tick(unsigned now_ms, int ready, int background) {
   int leaving = background && !behind;
   behind = background;
   unsigned current = store_serial();
-  if (initialized && current == serial && !leaving && now_ms - checked < CHECK_MS) return;
+  int recent = !sections_changed && initialized && !leaving && now_ms - checked < CHECK_MS;
+  if (recent && current == serial) return;
   serial = current;
   int share = allowed();
   if (share && !ready) return;
-  if (initialized && enabled == share && !leaving && now_ms - checked < CHECK_MS) return;
-  int changed = !initialized || enabled != share;
+  if (recent && enabled == share) return;
+  int changed = sections_changed || !initialized || enabled != share;
   enabled = share;
   initialized = 1;
   checked = now_ms;
-  if (!share && !strcmp(store_get(PREVIEW_USED, "false"), "false")) return;
+  if (!sections_changed && !share && !strcmp(store_get(PREVIEW_USED, "false"), "false")) return;
   if (!changed && (!share || (!leaving && now_ms - written < REFRESH_MS))) return;
   ItemList list = {0};
   if (share) {
@@ -115,6 +140,7 @@ void preview_tick(unsigned now_ms, int ready, int background) {
   char *json = snapshot(&list);
   itemlist_clear(&list);
   if (!json) return;
+  sections_changed = 0;
   if (!last || strcmp(last, json)) {
     publish(json);
     written = now_ms;

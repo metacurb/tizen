@@ -37,12 +37,38 @@ static void capture(const char *json){
   result=cJSON_Parse(json);
   assert(result);
   writes++;
-  if(writes==1) puts(json);
+  if(writes==1 || strstr(json,"Featured movie")) puts(json);
 }
 #define FIELD cJSON_GetObjectItemCaseSensitive
 static cJSON *tiles(void){return FIELD(cJSON_GetArrayItem(FIELD(result,"sections"),0),"tiles");}
 static void tick(unsigned ms){revision++;preview_tick(ms,1,0);}
 static void cleared(void){assert(cJSON_GetArraySize(FIELD(result,"sections"))==0);}
+static void mixed_preview(void){
+  cJSON *featured = cJSON_Parse(
+    "[{\"title\":\"Featured\",\"position\":1,\"tiles\":[{\"title\":\"Featured movie\","
+    "\"image_url\":\"https://images.metahub.space/background/medium/tt333/img\","
+    "\"image_ratio\":\"16by9\",\"action_data\":\"stremio:///detail/movie/tt333/tt333\","
+    "\"position\":1,\"is_playable\":true,\"is_progress\":true,\"progress\":50}]}]");
+  assert(featured);
+  preview_set_other_sections(cJSON_Duplicate(featured,1));
+  signed_in=1;
+  for (int share_now=1; share_now>=0; --share_now) {
+    share=share_now;
+    tick(15-share_now);
+    const cJSON *sections=FIELD(result,"sections");
+    assert(cJSON_GetArraySize(sections)==1+share_now);
+    assert(cJSON_Compare(cJSON_GetArrayItem(sections,0),cJSON_GetArrayItem(featured,0),1));
+    if (share_now) {
+      const cJSON *resume=cJSON_GetArrayItem(sections,1);
+      assert(FIELD(resume,"position")->valueint==2);
+      assert(cJSON_GetArraySize(FIELD(resume,"tiles"))==2);
+    }
+  }
+  preview_set_other_sections(NULL);
+  tick(16);
+  cleared();
+  cJSON_Delete(featured);
+}
 int main(void){
   sb_host_preview(capture);
   tick(0);
@@ -70,5 +96,6 @@ int main(void){
   assert(cJSON_GetArraySize(tiles())==2);
   share=0;tick(11);cleared();
   share=1;tick(12);signed_in=0;tick(13);cleared();
+  mixed_preview();
   cJSON_Delete(result);
 }

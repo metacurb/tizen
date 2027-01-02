@@ -40,15 +40,27 @@ It generates artwork URLs from those IDs and includes progress when available.
 It never copies stream URLs, addon URLs, account keys or profile identifiers.
 
 Origin checks the list on entering the background and periodically while running.
-It requests an empty preview when the list empties, sharing is disabled, the user
-signs out or the profile becomes ineligible. Writes use the TV's optional
+It requests removal of the Continue Watching section when the list empties,
+sharing is disabled, the user signs out or the profile becomes ineligible.
+Writes use the TV's optional
 ContentDBAPI. Delivery and removal depend on the TV accepting the update.
 A failed write is retried once. The last successful preview can remain on the
 device after an error or forced shutdown.
+
+Treat published titles, progress and links as shared TV data. On a Tizen 9
+Frame, a reader signed with a different certificate could read preview data.
+The ContentDBAPI methods used here have no known public compatibility guarantee.
+
+Keep one writer for the package. Origin currently supplies only Continue Watching.
+Register future public sections with `preview_set_other_sections` whenever they
+change. They stay in the snapshot when a user disables Continue Watching.
+A separate writer could overwrite them. The TV returns a different schema, so
+do not send its stored records back as input.
 
 This is a Smart Hub preview. Samsung's separate Continue Watching endpoint did
 not return a test tile on a Tizen 9 Frame. A compatible launcher needs a preview
 reader. Availability and display in the stock Samsung launcher are unverified.
 
 Run `SB_ASAN=1 tests/tizenpreview/run.sh` for the publisher tests. Their library
-and profile inputs are synthetic. The first snapshot is printed as JSON.
+and profile inputs are synthetic. The last two JSON snapshots show a mixed
+preview and the same preview after opt-out.
